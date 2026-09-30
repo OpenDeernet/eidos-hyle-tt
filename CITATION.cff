@@ -26,3 +26,15 @@ keywords:
   - pacing strategy
   - critical power
   - W-prime
+preferred-citation:
+  type: article
+  title: "(EIDOS/HYLE)^TT: a physics- and physiology-based workbench for cycling time-trial pacing strategy"
+  authors:
+    - given-names: Sato
+      family-names: Saga
+      orcid: "https://orcid.org/0000-0002-4484-1464"
+  journal: "SportRxiv"
+  year: 2026
+  month: 9
+  doi: "10.51224/SportRxiv.1088"
+  url: "https://doi.org/10.51224/SportRxiv.1088"
