@@ -80,15 +80,23 @@ def _parse_gpx_to_ndarray(xml_text: str) -> np.ndarray:
     URI. Searching only for GPX 1.1 namespaced ``<trkpt>`` used to
     return an empty array for otherwise valid GPX 1.0 (or unnamespaced)
     tracks, after which load_course handed that empty array to
-    _clean_and_project and crashed with a NumPy AxisError. Track points
-    (``trkpt``) are preferred; if a file has none, route points
-    (``rtept``) are accepted as the same lat/lon/ele ingest. A file that
-    still has no points raises ValueError rather than returning empty.
+    _clean_and_project and crashed with a NumPy AxisError.
+
+    A course here has to be a track: only ``trkpt`` elements are
+    accepted. A file with no track points -- including a route-only
+    ``rte``/``rtept`` file -- raises ValueError rather than falling
+    back to route points or returning empty. Each ``trkpt`` must have
+    a non-empty ``ele``; missing or empty elevation raises ValueError
+    instead of defaulting to 0.0 m, which would silently treat the
+    course as flat.
     """
     root = ET.fromstring(xml_text)
     point_elems = list(_iter_gpx_points(root, {"trkpt"}))
     if not point_elems:
-        point_elems = list(_iter_gpx_points(root, {"rtept"}))
+        raise ValueError(
+            "GPX file contains no track points (<trkpt>); "
+            "route-only files (<rte>) are not accepted"
+        )
 
     pts = []
     for point in point_elems:
@@ -97,10 +105,10 @@ def _parse_gpx_to_ndarray(xml_text: str) -> np.ndarray:
             raise ValueError("GPX point is missing a required lat/lon attribute")
         lat, lon = float(lat_str), float(lon_str)
         ele_text = _child_text_by_local_name(point, "ele")
-        ele = float(ele_text) if ele_text is not None else 0.0
+        if ele_text is None or ele_text.strip() == "":
+            raise ValueError("GPX <trkpt> has a missing or empty <ele> element")
+        ele = float(ele_text)
         pts.append([lat, lon, ele])
-    if not pts:
-        raise ValueError("GPX file contains no track or route points")
     return np.array(pts)
 
 def _clean_and_project(points: np.ndarray, d_epsilon: float):
